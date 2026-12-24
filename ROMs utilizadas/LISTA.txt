@@ -1,0 +1,64 @@
+ROMs utilizadas no Apple IIe na DE1 (v1.17)
+Copias; o projeto continua usando as pastas roms e sd.
+
+Apple IIe Enhanced - C000-FFFF.bin
+    ROM principal (Applesoft, Monitor, 80 colunas), 16 KB
+    16384 bytes, MD5 38063e08c778503fc03ecebb979769e9
+
+Apple IIe Enhanced - CD - 342-0304.bin
+    primeira metade da ROM principal
+    8192 bytes, MD5 6b11018a14668a7e3904319d2097dddc
+
+Apple IIe Enhanced - EF - 342-0303.bin
+    segunda metade da ROM principal
+    8192 bytes, MD5 6ac9338f6972eea01604f90d9a581f18
+
+Apple IIe - Teclado - 341-0150.bin
+    ROM do teclado
+    2048 bytes, MD5 331f3193947cce1d90f052d85c46ea95
+
+Apple IIe Enhanced - Video - 342-0273.bin
+    ROM de video (caracteres)
+    4096 bytes, MD5 adedf4e4c2791323470ab40503fd6ae2
+
+Slot 1 - Super Serial Card - 341-0065.bin
+    Super Serial Card
+    2048 bytes, MD5 67c0d61ab0911183faf05270f881a97e
+
+Slot 2 - Pro Grappler 2.1 - dump da EPROM.bin
+    Pro Grappler, para gravar numa 27C256
+    32768 bytes, MD5 f16403d2c24d5a6120e7cbf48a5f1546
+
+Slot 2 - Pro Grappler 2.1 - desembaralhada.bin
+    Pro Grappler, bancos em ordem (a que vai na flash da DE1)
+    32768 bytes, MD5 9946320621b9da8d9ca6309b41423946
+
+Slot 5 - Appli-Card PCPI.bin
+    ROM do Z80 da Appli-Card (na FPGA vai reduzida)
+    2048 bytes, MD5 ea02b3b223db5754909f6ab215c15d0a
+
+Slot 5 - Mouse - pagina C500 - Tabajara Labs.bin
+    mouse, codigo proprio (sd/mouse5.s)
+    256 bytes, MD5 57d5adc3978e290cc42d898fc77bd96b
+
+Slot 5 - Mouse - C800 - Tabajara Labs.bin
+    mouse, codigo proprio (sd/mouse5.s)
+    256 bytes, MD5 1d915c06c590536e3041675479481b23
+
+Slot 6 - Disk II - boot 16 setores.bin
+    boot do Disk II
+    256 bytes, MD5 2020aa1413ff77fe29353f3ee72dc295
+
+Slot 7 - HD no SD - pagina C700 - Tabajara Labs.bin
+    HD em cartao SD, codigo proprio (sd/slot7.s)
+    256 bytes, MD5 371e18f595dc8933e76ca207277109f9
+
+Slot 7 - HD no SD - C800 - Tabajara Labs.bin
+    HD em cartao SD, codigo proprio (sd/slot7.s)
+    1792 bytes, MD5 24a95ca64015f9462bbf7916b090dfb3
+
+Slot 7 - HD no SD - partida - Tabajara Labs.bin
+    leitura do cartao na partida, codigo proprio (sd/slot7.s)
+    1887 bytes, MD5 1470f7c6063771ba73650c0849a123cb
+
+Slot 3 (Uthernet II) e slot 4 (Mockingboard) nao tem ROM.
