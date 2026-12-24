@@ -1,0 +1,23 @@
+# ROMs e discos de terceiros
+roms/*
+!roms/LEIA-ME.md
+gravador/roms/
+gravador/discos/*
+!gravador/discos/LEIA-ME.md
+gravador/*.bin
+src/appli_rom.vhd
+src/menu_font.vhd
+gravador/src/appli_rom.vhd
+gravador/src/menu_font.vhd
+# Quartus
+db/
+incremental_db/
+output_files/
+*.bak
+# KiCad
+*.kicad_prl
+*-backups/
+# outros
+__pycache__/
+serial.log
+envio/
