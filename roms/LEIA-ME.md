@@ -14,7 +14,7 @@ O programa reconhece cada ROM pelo conteúdo, junta as duas metades da ROM do II
 ## O que ele procura
 
 | ROM | Tamanho | MD5 | Vira |
-|---|---|---|---|
+|----------------------------------|----------|----------------------------------------------|------------------------------|
 | Apple IIe Enhanced, `$C000-$FFFF` | 16384 | `38063e08c778503fc03ecebb979769e9` | `apple2e.bin` |
 | ou só a CD, 342-0304 | 8192 | `6b11018a14668a7e3904319d2097dddc` | metade da `apple2e.bin` |
 | e a EF, 342-0303 | 8192 | `6ac9338f6972eea01604f90d9a581f18` | metade da `apple2e.bin` |
