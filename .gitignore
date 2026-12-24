@@ -1,6 +1,7 @@
 # ROMs e discos de terceiros
 roms/*
 !roms/LEIA-ME.md
+!roms/LEIA-ME.pdf
 gravador/roms/
 gravador/discos/*
 !gravador/discos/LEIA-ME.md

@@ -352,6 +352,10 @@ A cada versão nova, o `.sof` serve para testar; o `.jic` só entra quando ela e
 
 Para regravar com a máquina funcionando: carregar `gravador/gravaflash_v1.01.s` em `$1000` pela serial, dar `CALL 4096` e usar `gravador/gravaflash_v1.01.py`. Um disco leva cerca de 70 segundos. Se a flash for apagada, grave antes a FPGA com `gravador/quartus/output_files/apple2e_de1.sof`, que tem a ROM dentro dela.
 
+# ROMs
+
+O `ferramentas/prepara_roms_v1.02.py` reconhece os dumps postos em `roms/` pelo conteúdo, com qualquer nome, e gera o que depende deles. A lista está em `roms/LEIA-ME.md`.
+
 # Arquivos
 
 | Parte | Arquivo |

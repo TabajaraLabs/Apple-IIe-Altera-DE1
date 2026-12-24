@@ -51,11 +51,13 @@ Liga sozinho como Apple: o projeto fica na memória de configuração da placa.
 
 ## Como montar
 
-**1. Prepare as ROMs.** Coloque os arquivos em `roms/` e, na raiz do projeto:
+**1. Prepare as ROMs.** Jogue os seus dumps em `roms/`, com qualquer nome, até dentro de `.zip`. Na raiz do projeto, rode:
 
 ```bash
-python3 ferramentas/prepara_roms_v1.01.py
+python3 ferramentas/prepara_roms_v1.02.py
 ```
+
+O programa reconhece cada ROM pelo conteúdo, arruma tudo e diz se faltou alguma.
 
 **2. Compile.** Abra no Quartus `gravador/quartus/apple2e_de1.qpf` e `quartus/apple2e_de1.qpf`. O primeiro é um Apple mínimo, com a ROM dentro da FPGA, que serve só para gravar a flash.
 
