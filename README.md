@@ -124,7 +124,7 @@ O esquema passou na verificação elétrica do KiCad, mas **a placa ainda não f
 
 Para quem quer ler o código, um bom começo é `src/de1_apple2e.vhd` (como tudo se liga) e `src/floppy.vhd` (um Disk II que calcula cada nibble na hora).
 
-**Uso da FPGA:** 16.496 de 18.752 elementos lógicos (88 %) e 66 % da memória interna.
+**Uso da FPGA:** 16.614 de 18.752 elementos lógicos (89 %) e 66 % da memória interna.
 
 ## Próximos passos
 
