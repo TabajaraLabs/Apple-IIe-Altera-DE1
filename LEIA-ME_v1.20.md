@@ -76,6 +76,7 @@ São fixos e protegidos contra gravação. Aparecem no fim da lista, mesmo sem c
 | MOCKING1, MOCKING2 | discos da Mockingboard |
 | DIAGIIE | diagnóstico do Apple IIe 2.1 (não testado) |
 | PCPIPRO1, PCPIPRO2 | PCPI ProDOS. O disco 1 não traz o arquivo `PRODOS`; sem ele o boot responde `UNABLE TO LOAD PRODOS` |
+| FALATABA | a Mockingboard fala "Tabajara Labs" ao dar boot |
 
 Os discos da Appli-Card são idênticos aos do arquivo `Discos_Appli-Card.rar`.
 
@@ -281,6 +282,8 @@ São dois sintetizadores: o de `$C420` sai na esquerda e o de `$C440` na direita
 - Comparado com o programa em C, amostra por amostra: correlação 0,9999 com tom fixo.
 - Diferenças conhecidas: o deslizamento de tom é arredondado (cerca de 2 %), a portadora residual de -60 dB ficou de fora e as consoantes de estouro soltam no tempo do chip, sem olhar o fonema seguinte como faz a versão da Pico.
 - O reset do Apple cala a fala.
+
+Exemplo em BASIC: `fala tabajaralabs/fala_tabajara_v1.01.bas` diz "Tabajara Labs", com o fonema e o tom de cada som nos `DATA`. Na pasta do projeto há também o disquete ProDOS bootável, em `.po` e `.dsk`.
 
 Tabelas: `ferramentas/gera_ssi263_tab_v1.01.py` gera `src/ssi263_tab.vhd` a partir de `ssi263_defaults.h`.
 
