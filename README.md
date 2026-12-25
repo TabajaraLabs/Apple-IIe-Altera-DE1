@@ -6,7 +6,7 @@ Liga sozinho como Apple: o projeto fica na memória de configuração da placa.
 
 ![Slots ocupados](imagens/slots.png)
 
-> **Projeto em andamento, versão 1.19 (25/12/2026).** O que está marcado como "falta provar" na tabela abaixo ainda não foi testado com o aparelho de verdade.
+> **Projeto em andamento, versão 1.20 (25/12/2026).** O que está marcado como "falta provar" na tabela abaixo ainda não foi testado com o aparelho de verdade.
 
 ## O que já funciona
 
@@ -92,13 +92,13 @@ Cada linha deve terminar com `diferencas: 0`.
 | KEY1 | desligar e ligar |
 | KEY0 | reset |
 | SW1-SW0 | 00 cor, 01 preto e branco, 10 verde, 11 âmbar |
-| SW3-SW2 | paleta de cores |
+| SW3-SW2 | paleta (só em gráficos coloridos) |
 | SW5-SW4 | volume |
 | SW6 | para cima, 3,58 MHz |
 | SW7 | para cima, a RS-232 é da Super Serial; para baixo, do depurador |
 | SW8 | para cima, grava o ESP-01 pela RS-232 |
 
-O manual completo, com cada placa em detalhe, está em **[LEIA-ME_v1.19.md](LEIA-ME_v1.19.md)** (também em [PDF](LEIA-ME_v1.19.pdf)).
+O manual completo, com cada placa em detalhe, está em **[LEIA-ME_v1.20.md](LEIA-ME_v1.20.md)** (também em [PDF](LEIA-ME_v1.20.pdf)).
 
 ## Placa de expansão
 
@@ -124,7 +124,7 @@ O esquema passou na verificação elétrica do KiCad, mas **a placa ainda não f
 
 Para quem quer ler o código, um bom começo é `src/de1_apple2e.vhd` (como tudo se liga) e `src/floppy.vhd` (um Disk II que calcula cada nibble na hora).
 
-**Uso da FPGA:** 16.614 de 18.752 elementos lógicos (89 %) e 66 % da memória interna.
+**Uso da FPGA:** 16.600 de 18.752 elementos lógicos (89 %) e 66 % da memória interna.
 
 ## Próximos passos
 

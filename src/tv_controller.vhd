@@ -161,17 +161,7 @@ begin
       g := X"00"; 
       b := X"00"; 
 
-      -- alternate background for monochrome modes
-      case SCREEN_MODE is
-         when "00" =>
-            r := X"00"; g := X"00"; b := X"00"; -- color mode background
-         when "01" =>
-            r := X"00"; g := X"00"; b := X"00"; -- B&W mode background
-         when "10" =>
-            r := X"00"; g := X"0F"; b := X"01"; -- green mode background color
-         when "11" =>
-            r := X"20"; g := X"08"; b := X"01"; -- amber mode background color
-      end case;
+      -- DE1 v1.20: fundo preto em todos os modos (o original tingia o verde e o ambar)
 
       if video_active = '1' then
 
