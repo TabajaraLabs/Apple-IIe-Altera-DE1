@@ -306,19 +306,8 @@ set_global_assignment -name VHDL_FILE ../src/floppy.vhd
 
 set_global_assignment -name POST_FLOW_SCRIPT_FILE "quartus_sh:cria_jic.tcl"
 
-# ESP8266 (Uthernet II): pinos 1 a 5 do GPIO_0
-set_location_assignment PIN_A13 -to ESP_SCK
-set_location_assignment PIN_B13 -to ESP_MOSI
-set_location_assignment PIN_A14 -to ESP_MISO
-set_location_assignment PIN_B14 -to ESP_CS_N
-set_location_assignment PIN_A15 -to ESP_AVISO
-set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to ESP_SCK
-set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to ESP_MOSI
-set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to ESP_CS_N
-set_global_assignment -name VHDL_FILE ../src/uthernet.vhd
 
 # Placa de expansao no GPIO_0 (GPIO_0[8] e [9], pinos 9 e 10, livres)
-set_location_assignment PIN_B15 -to ESP_RST_N
 set_location_assignment PIN_A16 -to MOUSE_CLK
 set_location_assignment PIN_B16 -to MOUSE_DAT
 set_location_assignment PIN_A18 -to PRN_D[0]
@@ -347,7 +336,6 @@ set_location_assignment PIN_J18 -to ANU[1]
 set_location_assignment PIN_K20 -to ANU[2]
 set_location_assignment PIN_L19 -to ANU[3]
 set_location_assignment PIN_L18 -to C040_N
-set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to ESP_RST_N
 set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to MOUSE_CLK
 set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to MOUSE_DAT
 set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to PRN_ACK_N
@@ -366,3 +354,15 @@ set_global_assignment -name VHDL_FILE ../src/grappler.vhd
 set_global_assignment -name VHDL_FILE ../src/mouse_ps2.vhd
 set_global_assignment -name VHDL_FILE ../src/mouse_card.vhd
 set_global_assignment -name VHDL_FILE ../src/joystick.vhd
+
+
+# ESP-01 (Uthernet II).  Pinos 4, 5, 9 e 10 do GPIO_0 livres
+set_location_assignment PIN_A13 -to ESP_RXD
+set_location_assignment PIN_B13 -to ESP_TXD
+set_location_assignment PIN_A14 -to ESP_IO0
+set_location_assignment PIN_B15 -to ESP_RST_N
+set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to ESP_TXD
+set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to ESP_IO0
+set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to ESP_RST_N
+set_global_assignment -name VHDL_FILE ../src/uthernet.vhd
+set_global_assignment -name VHDL_FILE ../src/esp_uart.vhd

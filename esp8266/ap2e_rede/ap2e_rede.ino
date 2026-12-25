@@ -1,23 +1,23 @@
-/* AP2E - rede da Uthernet II (W5100 virtual) para o Apple IIe na DE1 - v1.01
- * ESP8266 mestre SPI; a memoria e os registradores do W5100 ficam na FPGA (src/uthernet.vhd).
+/* AP2E - rede da Uthernet II (W5100 virtual) para o Apple IIe na DE1 - v1.02
+ * Para o ESP-01 (ou qualquer ESP8266), ligado a FPGA so por TX e RX.
+ * A memoria e os registradores do W5100 ficam na FPGA (src/uthernet.vhd e src/esp_uart.vhd).
  * Portado do w5100.c v1.03 da MasterEMU Pipico2: TCP, UDP, DNS virtual e MACRAW sobre o lwIP.
  *
- * Ligacao (GPIO_0 da DE1):  GPIO14 (D5) -> pino 1 SCK    GPIO13 (D7) -> pino 2 MOSI
- *                           GPIO12 (D6) <- pino 3 MISO   GPIO5  (D1) -> pino 4 CS
- *                           GPIO4  (D2) <- pino 5 AVISO  GND -> pino 12
- * Placa no Arduino: Generic ESP8266 Module ou NodeMCU/D1 mini, lwIP "v2 Higher Bandwidth". */
+ * Ligacao (GPIO_0 da DE1):  RXD <- pino 1    TXD -> pino 2    GPIO0 <- pino 3    RST <- pino 6
+ *                           CH_PD em 3,3 V;  VCC em 3,3 V de um regulador proprio;  GND -> pino 12
+ * A serial trabalha a 80 MHz / 28 = 2,857 Mbps, a mesma da FPGA (14,2857 MHz / 5).  Por isso o
+ * programa nao escreve mensagens nela: o registro aparece na pagina de configuracao.
+ * Placa no Arduino: Generic ESP8266 Module, 512K (FS:none), lwIP "v2 Higher Bandwidth". */
 #include <ESP8266WiFi.h>
 #include <ESP8266WebServer.h>
-#include <SPI.h>
 #include "lwip/tcp.h"
 #include "lwip/udp.h"
 #include "lwip/dns.h"
 #include "lwip/netif.h"
 extern "C" void (*phy_capture)(int netif_idx, const char *data, size_t len, int out, int success);
 
-#define VERSAO "1.01"
-#define P_CS 5
-#define P_AVISO 4
+#define VERSAO "1.02"
+#define P_LED 2                                        /* so o ESP-01S tem LED aqui */
 #define REDE_AP "AP2E-REDE"
 
 enum { W5_OPEN = 1, W5_LISTEN = 2, W5_CONNECT = 4, W5_DISCON = 8, W5_CLOSE = 0x10, W5_SEND = 0x20 };
@@ -25,15 +25,53 @@ enum { FECHADO = 0, INIT_ = 0x13, ESCUTA = 0x14, SYN = 0x15, LIGADO = 0x17, FIM_
 enum { I_CON = 1, I_DISCON = 2, I_RECV = 4, I_TIMEOUT = 8, I_SENDOK = 0x10 };
 enum { R_ESTADO = 0x8000, R_ID = 0x8001, R_IR = 0x8004, R_ZERA = 0x8008, R_PONT = 0x8020 };
 
-/* ------------------------------------------------------------ SPI com a FPGA */
-static const SPISettings VEL(2000000, MSBFIRST, SPI_MODE0);
-static void abre_spi(uint8_t c, uint16_t e) {
-  SPI.beginTransaction(VEL); digitalWrite(P_CS, LOW); delayMicroseconds(1);
-  SPI.transfer(c); SPI.transfer(e >> 8); SPI.transfer(e & 255);
+/* ------------------------------------------------------------ registro, mostrado na pagina */
+static char reg_t[1200]; static uint16_t reg_n;
+static void regl(const char *f, ...) {
+  char l[120]; va_list a; va_start(a, f); int n = snprintf(l, sizeof l, "%lu.%lus ", millis() / 1000, millis() / 100 % 10);
+  n += vsnprintf(l + n, sizeof l - n, f, a); va_end(a); if (n >= (int)sizeof l) n = sizeof l - 1;
+  while (reg_n + n >= (int)sizeof reg_t) {              /* cheio: esquece a linha mais antiga */
+    char *q = (char *)memchr(reg_t, '\n', reg_n); uint16_t c = q ? q - reg_t + 1 : reg_n;
+    memmove(reg_t, reg_t + c, reg_n - c); reg_n -= c;
+  }
+  memcpy(reg_t + reg_n, l, n); reg_n += n; reg_t[reg_n] = 0;
 }
-static void fecha_spi() { delayMicroseconds(3); digitalWrite(P_CS, HIGH); SPI.endTransaction(); delayMicroseconds(3); }
-static void le(uint16_t e, uint8_t *d, uint16_t n) { abre_spi(3, e); SPI.transfer(0); while (n--) *d++ = SPI.transfer(0); fecha_spi(); }
-static void poe(uint16_t e, const uint8_t *d, uint16_t n) { abre_spi(2, e); while (n--) SPI.transfer(*d++); fecha_spi(); }
+/* ------------------------------------------------------------ serial com a FPGA
+ * Pacote: 5A A5 n comando endereco(2) dados.  Comando 02 grava, 03 le.  Os pedacos cabem na fila de
+ * 128 bytes do proprio chip: nada se perde se o Wi-Fi tomar o processador no meio. */
+#define VEL 2857143
+#define PEDACO 112
+static bool mudo; static uint32_t t_mudo, falhas;       /* depois de uma falha, 25 ms calado para a FPGA recomecar */
+static inline uint8_t na_fila() { return (USS(0) >> USRXC) & 0xFF; }
+static inline void tx(uint8_t v) { while (((USS(0) >> USTXC) & 0xFF) >= 126) {} USF(0) = v; }
+static bool pode() {
+  if (mudo && millis() - t_mudo > 25) { while (na_fila()) (void)USF(0); mudo = false; }
+  return !mudo;
+}
+static void cab(uint8_t c, uint16_t e, uint8_t n) { tx(0x5A); tx(0xA5); tx(n); tx(c); tx(e >> 8); tx(e & 255); }
+static void le(uint16_t e, uint8_t *d, uint16_t n) {
+  while (n) {
+    uint8_t l = n > PEDACO ? PEDACO : n, k = 0;
+    if (pode()) {
+      while (na_fila()) (void)USF(0);
+      cab(3, e, l);
+      uint32_t t = micros();
+      while (k < l) {
+        if (na_fila()) { d[k++] = USF(0); t = micros(); }
+        else if (micros() - t > 2000) { mudo = true; t_mudo = millis(); falhas++; break; }
+      }
+    }
+    while (k < l) d[k++] = 0;
+    d += l; e += l; n -= l;
+  }
+}
+static void poe(uint16_t e, const uint8_t *d, uint16_t n) {
+  while (n) {
+    uint8_t l = n > PEDACO ? PEDACO : n;
+    if (pode()) { cab(2, e, l); for (uint8_t k = 0; k < l; k++) tx(d[k]); }
+    d += l; e += l; n -= l;
+  }
+}
 static uint8_t le8(uint16_t e) { uint8_t v; le(e, &v, 1); return v; }
 static void poe8(uint16_t e, uint8_t v) { poe(e, &v, 1); }
 static uint16_t le16(uint16_t e) { uint8_t v[2]; le(e, v, 2); return v[0] << 8 | v[1]; }
@@ -112,12 +150,12 @@ static err_t cb_recv(void *a, struct tcp_pcb *p, struct pbuf *b, err_t) {
 static void cb_err(void *a, err_t e) {                 /* o lwIP ja liberou o pcb */
   so_t *s = (so_t *)a; if (!s) return;
   int k = s->n; s->tcp = 0; uint8_t antes = s->estado;
-  Serial.printf("socket %d: conexao %s (lwIP %d)\n", k, antes == SYN ? "recusada ou sem resposta" : "caiu", e);
+  regl("socket %d: conexao %s (lwIP %d)\n", k, antes == SYN ? "recusada ou sem resposta" : "caiu", e);
   solta(k); sr(k, FECHADO); ir(k, antes == SYN ? I_TIMEOUT : I_DISCON);
 }
 static err_t cb_ligou(void *a, struct tcp_pcb *, err_t) {
   so_t *s = (so_t *)a; if (!s) return ERR_OK;
-  ir(s->n, I_CON); sr(s->n, LIGADO); Serial.printf("socket %d: conectado\n", s->n); return ERR_OK;
+  ir(s->n, I_CON); sr(s->n, LIGADO); regl("socket %d: conectado\n", s->n); return ERR_OK;
 }
 static err_t cb_aceita(void *a, struct tcp_pcb *p, err_t e) {
   so_t *s = (so_t *)a; if (!s || e != ERR_OK || !p) return ERR_VAL;
@@ -125,7 +163,7 @@ static err_t cb_aceita(void *a, struct tcp_pcb *p, err_t e) {
   s->tcp = p; tcp_arg(p, s); tcp_recv(p, cb_recv); tcp_err(p, cb_err);
   if (l) { tcp_arg(l, 0); tcp_accept(l, 0); tcp_close(l); }              /* o W5100 atende uma conexao por socket */
   poe_ip(k, &p->remote_ip); poe16(SREG(k, 0x10), p->remote_port);
-  ir(k, I_CON); sr(k, LIGADO); Serial.printf("socket %d: conexao recebida de %s\n", k, ipaddr_ntoa(&p->remote_ip)); return ERR_OK;
+  ir(k, I_CON); sr(k, LIGADO); regl("socket %d: conexao recebida de %s\n", k, ipaddr_ntoa(&p->remote_ip)); return ERR_OK;
 }
 static void cb_udp(void *a, struct udp_pcb *, struct pbuf *b, const ip_addr_t *ip, u16_t porta) {
   so_t *s = (so_t *)a; int k = s->n;
@@ -144,8 +182,8 @@ static void cb_dns(const char *nome, const ip_addr_t *ip, void *a) {
   uint32_t v = (uint32_t)a; int k = v & 3; so_t *s = &S[k];
   if (!s->resolvendo || (s->ger & 0x3FFFFFFF) != v >> 2) return;
   s->resolvendo = 0;
-  if (ip) { poe_ip(k, ip); Serial.printf("socket %d: %s = %s\n", k, nome, ipaddr_ntoa(ip)); }
-  else { uint8_t z[4] = { 0, 0, 0, 0 }; poe(SREG(k, 12), z, 4); Serial.printf("socket %d: DNS nao achou %s\n", k, nome); }
+  if (ip) { poe_ip(k, ip); regl("socket %d: %s = %s\n", k, nome, ipaddr_ntoa(ip)); }
+  else { uint8_t z[4] = { 0, 0, 0, 0 }; poe(SREG(k, 12), z, 4); regl("socket %d: DNS nao achou %s\n", k, nome); }
   pronto(k);
 }
 static void abre(int k) {
@@ -159,8 +197,8 @@ static void abre(int k) {
   } else if (prot == 4 && !(m & 8)) {
     if (k) { sr(k, FECHADO); cr0(k); return; }                           /* MACRAW so no socket 0 */
     memset(mac_apple, 0, 6); q_rx = q_tx = q_perdidos = q_erros = 0;
-    Serial.println("socket 0: modo de pacotes (MACRAW)"); sr(k, MACRAW); cr0(k); return;
-  } else if (prot != 1) { Serial.printf("socket %d: modo %02x desconhecido\n", k, m); sr(k, FECHADO); cr0(k); return; }
+    regl("socket 0: modo de pacotes (MACRAW)\n"); sr(k, MACRAW); cr0(k); return;
+  } else if (prot != 1) { regl("socket %d: modo %02x desconhecido\n", k, m); sr(k, FECHADO); cr0(k); return; }
   if (m & 8) {                                         /* DNS virtual: tamanho em $2A, nome em $2B */
     static char nome[214]; uint8_t n = le8(SREG(k, 0x2A)); if (n > 212) n = 212;
     le(SREG(k, 0x2B), (uint8_t *)nome, n); nome[n] = 0;
@@ -178,7 +216,7 @@ static void comando(int k, uint8_t c) {
   if (c == W5_OPEN) { abre(k); return; }               /* CR volta a 0 quando o socket estiver pronto */
   if (c == W5_CONNECT && e == INIT_) {
     ip_reg(k, &ip); uint16_t porta = le16(SREG(k, 0x10));
-    Serial.printf("socket %d: conectando a %s porta %u\n", k, ipaddr_ntoa(&ip), porta);
+    regl("socket %d: conectando a %s porta %u\n", k, ipaddr_ntoa(&ip), porta);
     struct tcp_pcb *p = rede && !ip_addr_isany(&ip) ? tcp_new() : 0;
     if (!p) falhou(k);
     else {
@@ -189,8 +227,8 @@ static void comando(int k, uint8_t c) {
   } else if (c == W5_LISTEN && e == INIT_) {
     struct tcp_pcb *p = tcp_new(), *l = 0; uint16_t porta = le16(SREG(k, 4));
     if (p && tcp_bind(p, IP_ANY_TYPE, porta) == ERR_OK) l = tcp_listen_with_backlog(p, 1);
-    if (!l) { if (p) tcp_abort(p); Serial.printf("socket %d: nao pude escutar na porta %u\n", k, porta); falhou(k); }
-    else { s->tcp = l; tcp_arg(l, s); tcp_accept(l, cb_aceita); sr(k, ESCUTA); Serial.printf("socket %d: escutando na porta %u\n", k, porta); }
+    if (!l) { if (p) tcp_abort(p); regl("socket %d: nao pude escutar na porta %u\n", k, porta); falhou(k); }
+    else { s->tcp = l; tcp_arg(l, s); tcp_accept(l, cb_aceita); sr(k, ESCUTA); regl("socket %d: escutando na porta %u\n", k, porta); }
   } else if (c == W5_DISCON && s->enviando && s->tcp) { s->desliga = 1;  /* termina de mandar antes */
   } else if (c == W5_DISCON || c == W5_CLOSE) {
     solta(k); sr(k, FECHADO); if (c == W5_DISCON && e >= SYN && e <= FIM_REMOTO) ir(k, I_DISCON);
@@ -279,14 +317,16 @@ static void envia(int k) {
   if (rd == alvo) { s->enviando = 0; ir(k, I_SENDOK); if (s->desliga) { solta(k); sr(k, FECHADO); ir(k, I_DISCON); } }
 }
 static void atende() {
-  if (digitalRead(P_AVISO)) {
+  static uint32_t t_olha;
+  if (micros() - t_olha >= 100) {                      /* pergunta a FPGA se o Apple pediu algo */
+    t_olha = micros();
     uint8_t v[2]; le(R_ESTADO, v, 2);
     if (v[1] != 0xA5) return;                          /* FPGA ausente ou sendo regravada */
     if (v[0] & 0x80) return;                           /* limpando a memoria: volta depois */
     if (v[0] & 0x10) {
       for (int k = 0; k < 4; k++) { solta(k); S[k].estado = FECHADO; poe8(R_ZERA + k, 0); S[k].rx_wr = S[k].tx_rd = 0; }
       while (fq_s != fq_e) { free(fq[fq_s].d); fq_s = (fq_s + 1) % NQ; }
-      poe8(R_ESTADO, 0x10); Serial.println("reset da Uthernet");
+      poe8(R_ESTADO, 0x10); regl("reset da Uthernet\n");
     }
     for (int k = 0; k < 4; k++) if (v[0] & 1 << k) {
       uint8_t c = le8(SREG(k, 1)); poe8(R_ESTADO, 1 << k); if (c) comando(k, c);
@@ -305,9 +345,9 @@ static void pagina() {
                "<body style='font:18px sans-serif;max-width:480px;margin:1em auto;padding:0 1em'><h2>AP2E - rede do Apple IIe</h2><p>");
   p += rede ? "Ligado a <b>" + limpa(WiFi.SSID()) + "</b>, IP " + WiFi.localIP().toString() : String("Sem rede.");
   p += fpga ? "<br>FPGA: respondendo" : "<br>FPGA: <b>sem resposta</b> (confira os fios)";
-  p += "<br>Recebidos " + String(bytes_rx) + " bytes, enviados " + String(bytes_tx) + "</p>"
+  p += "<br>Recebidos " + String(bytes_rx) + " bytes, enviados " + String(bytes_tx) + ", falhas na serial " + String(falhas) + "</p>"
        "<form method=post action=/salva><p>Rede<br><select name=s style='font-size:1em;width:100%'>" + o + "</select></p>"
-       "<p>Senha<br><input name=p type=password style='font-size:1em;width:100%'></p><p><button style='font-size:1em'>Gravar</button></p></form><small>v" VERSAO "</small>";
+       "<p>Senha<br><input name=p type=password style='font-size:1em;width:100%'></p><p><button style='font-size:1em'>Gravar</button></p></form><h3>Registro</h3><pre style='font-size:13px;white-space:pre-wrap'>" + limpa(String(reg_t)) + "</pre><small>v" VERSAO ", flash de " + String(ESP.getFlashChipRealSize() / 1024) + " KB</small>";
   web.send(200, "text/html", p);
 }
 static void salva() {
@@ -319,23 +359,24 @@ static uint32_t t_rede, t_fpga;
 static void cuida_da_rede() {
   bool ok = WiFi.status() == WL_CONNECTED;
   if (ok != rede) {
-    rede = ok; t_rede = millis(); digitalWrite(LED_BUILTIN, ok ? LOW : HIGH);
-    if (ok) { WiFi.mode(WIFI_STA); Serial.printf("rede: %s, IP %s\n", WiFi.SSID().c_str(), WiFi.localIP().toString().c_str()); }
-    else Serial.println("rede: caiu");
+    rede = ok; t_rede = millis(); digitalWrite(P_LED, ok ? LOW : HIGH);
+    if (ok) { WiFi.mode(WIFI_STA); regl("rede: %s, IP %s\n", WiFi.SSID().c_str(), WiFi.localIP().toString().c_str()); }
+    else regl("rede: caiu\n");
   }
   if (!ok && millis() - t_rede > 20000 && WiFi.getMode() == WIFI_STA) {
     WiFi.mode(WIFI_AP_STA); WiFi.softAP(REDE_AP);
-    Serial.printf("sem rede: entre na rede %s e abra http://%s\n", REDE_AP, WiFi.softAPIP().toString().c_str());
+    regl("sem rede: entre na rede %s e abra http://%s\n", REDE_AP, WiFi.softAPIP().toString().c_str());
   }
-  if (millis() - t_fpga > 2000) {
+  if (millis() - t_fpga > (fpga ? 2000 : 200)) {
     t_fpga = millis(); bool f = le8(R_ID) == 0xA5;
-    if (f != fpga) { fpga = f; Serial.println(f ? "FPGA: ok" : "FPGA: sem resposta"); }
+    if (f != fpga) { fpga = f; regl("%s\n", f ? "FPGA: ok" : "FPGA: sem resposta"); }
   }
 }
 void setup() {
-  Serial.begin(115200); Serial.println("\nAP2E rede v" VERSAO);
-  pinMode(P_CS, OUTPUT); digitalWrite(P_CS, HIGH); pinMode(P_AVISO, INPUT); pinMode(LED_BUILTIN, OUTPUT); digitalWrite(LED_BUILTIN, HIGH);
-  SPI.begin();
+  Serial.setDebugOutput(false); system_set_os_print(0);
+  Serial.begin(VEL); ETS_UART_INTR_DISABLE();          /* daqui em diante leio a fila do chip direto */
+  mudo = true; t_mudo = millis(); regl("AP2E rede v" VERSAO "\n");
+  pinMode(P_LED, OUTPUT); digitalWrite(P_LED, HIGH);
   for (int k = 0; k < 4; k++) S[k].n = k;
   WiFi.persistent(true); WiFi.mode(WIFI_STA); WiFi.setSleepMode(WIFI_NONE_SLEEP); WiFi.hostname("ap2e"); WiFi.setAutoReconnect(true); WiFi.begin();
   phy_capture = escuta;

@@ -1,5 +1,5 @@
 -- Projeto Apple IIe na Altera DE1 - Tabajara Labs, 2026 - GPL v3 ou posterior (src/LICENSE)
--- Apple //e na Terasic/Altera DE1 (EP2C20F484C7) - v1.17
+-- Apple //e na Terasic/Altera DE1 (EP2C20F484C7) - v1.18
 -- Nucleo: apple2efpga (S. Edwards / G. Szombathelyi, GPL v3)
 library ieee;
 use ieee.std_logic_1164.all;
@@ -34,10 +34,10 @@ entity de1_apple2e is
     FL_DQ : inout std_logic_vector(7 downto 0);
     FL_CE_N, FL_OE_N, FL_WE_N, FL_RST_N : out std_logic;
     SD_CLK, SD_CMD, SD_DAT3 : out std_logic;   -- CMD = MOSI, DAT3 = CS
-    -- ESP8266 (Uthernet II), nos pinos 1 a 5 do GPIO_0
-    ESP_SCK, ESP_MOSI, ESP_CS_N : in std_logic;
-    ESP_MISO, ESP_AVISO : out std_logic;
-    ESP_RST_N : out std_logic;                 -- dreno aberto
+    -- ESP-01 (Uthernet II), nos pinos 1, 2, 3 e 6 do GPIO_0
+    ESP_RXD : out std_logic;                   -- entrada do ESP
+    ESP_TXD : in std_logic;                    -- saida do ESP
+    ESP_IO0, ESP_RST_N : out std_logic;        -- dreno aberto; IO0 em 0 no reset = gravacao
     -- resto da placa de expansao no GPIO_0: mouse PS/2, impressora e joystick
     MOUSE_CLK, MOUSE_DAT : inout std_logic;
     PRN_D : out std_logic_vector(7 downto 0);
@@ -77,6 +77,9 @@ architecture rtl of de1_apple2e is
   signal mo_sel, ap_sel, mo_novo, mo_bot, mo_coe, mo_doe, c8_gr, c8_7 : std_logic;
   signal mo_dx, mo_dy : signed(8 downto 0);
   signal gr_bk : unsigned(3 downto 0);
+  -- ESP-01
+  signal e_sck, e_cs_n, e_mosi, e_miso, e_tx, sw8, sw8_ok, grava, grava_d : std_logic := '0';
+  signal e_rst : unsigned(20 downto 0) := (others => '1');     -- 147 ms de reset
   signal sw7_ok : std_logic := '0';                -- SW7 so vale depois de passar por 0
   signal c8_dono : natural range 0 to 7 := 0;
 
@@ -204,6 +207,8 @@ begin
       key_s <= KEY;
       sw6 <= SW(6);
       sw7 <= SW(7);
+      sw8 <= SW(8);
+      if locked = '0' then sw8_ok <= '0'; elsif sw8 = '0' then sw8_ok <= '1'; end if;
       if locked = '0' then sw7_ok <= '0'; elsif sw7 = '0' then sw7_ok <= '1'; end if;
       if locked = '0' or key_s(1) = '0' or dbg_cold = '1' then
         power_on_reset <= '1';
@@ -226,7 +231,6 @@ begin
   begin
     if rising_edge(CLK_14M) then ANU <= AN; C040_N <= not stb_i; end if;
   end process;
-  ESP_RST_N <= '0' when power_on_reset = '1' else 'Z';
 
   -- Entradas de jogos, na ordem dos enderecos $C067 a $C060.
   GAMEPORT <= jpdl & jpb(2)
@@ -275,7 +279,27 @@ begin
     a => cpu_addr(3 downto 0), din => D, we => cpu_we_s, dev_sel => dev_sel(3), dout => ut_do, pausa => ut_pausa,
     m_req => ut_req, m_we => ut_we, m_a => ut_a, m_q => ext_q,
     b_req => ut_breq, b_we => ut_bwe, b_a => ut_ba, b_d => ut_bd, b_q => ut_bq, b_ack => ut_back,
-    sck => ESP_SCK, cs_n => ESP_CS_N, mosi => ESP_MOSI, miso => ESP_MISO, aviso => ESP_AVISO);
+    sck => e_sck, cs_n => e_cs_n, mosi => e_mosi, miso => e_miso, aviso => open);
+  esp : entity work.esp_uart port map (
+    clk => CLK_14M, rstn => locked, rxd => ESP_TXD, txd => e_tx,
+    sck => e_sck, cs_n => e_cs_n, mosi => e_mosi, miso => e_miso);
+
+  -- Gravacao do ESP-01 pela RS-232 da DE1: com SW8 para cima (depois de passar por
+  -- baixo) a FPGA liga a RS-232 nele e o reinicia com IO0 em 0, que o poe no modo de
+  -- gravacao.  Ao baixar a chave, outro reset e ele parte normalmente.
+  grava <= sw8 and sw8_ok;
+  grava_esp : process (CLK_14M)
+  begin
+    if rising_edge(CLK_14M) then
+      grava_d <= grava;
+      if grava /= grava_d or locked = '0' then e_rst <= (others => '1');
+      elsif e_rst /= 0 then e_rst <= e_rst - 1;
+      end if;
+    end if;
+  end process;
+  ESP_RST_N <= '0' when e_rst /= 0 else 'Z';
+  ESP_IO0 <= '0' when grava_d = '1' else 'Z';
+  ESP_RXD <= UART_RXD when grava_d = '1' else e_tx;
 
   -- Mockingboard no slot 4, com fala
   mb : entity work.mockingboard port map (
@@ -312,9 +336,9 @@ begin
   -- Super Serial Card no slot 1.  A RS-232 da placa e do depurador; com SW7 = 1
   -- (ou $C09F bit 1) passa a ser da Super Serial.
   ss_rs <= (sw7 and sw7_ok) or ss_porta;
-  ss_rx <= UART_RXD or not ss_rs;
-  db_rx <= UART_RXD or ss_rs;
-  UART_TXD <= ss_tx when ss_rs = '1' else db_tx;
+  ss_rx <= UART_RXD or not ss_rs or grava_d;
+  db_rx <= UART_RXD or ss_rs or grava_d;
+  UART_TXD <= ESP_TXD when grava_d = '1' else ss_tx when ss_rs = '1' else db_tx;
   super : entity work.ssc port map (
     clk => CLK_14M, reset => reset, phase_f => phase_f, a => cpu_addr(3 downto 0), din => D, we => cpu_we_s,
     dev_sel => dev_sel(1), dout => ss_do, irq_n => ss_irq_n, rxd => ss_rx, txd => ss_tx, porta => ss_porta);

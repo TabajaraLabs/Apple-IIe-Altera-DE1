@@ -6,7 +6,7 @@ Liga sozinho como Apple: o projeto fica na memória de configuração da placa.
 
 ![Slots ocupados](imagens/slots.png)
 
-> **Projeto em andamento, versão 1.17 (24/12/2026).** O que está marcado como "falta provar" na tabela abaixo ainda não foi testado com o aparelho de verdade.
+> **Projeto em andamento, versão 1.18 (25/12/2026).** O que está marcado como "falta provar" na tabela abaixo ainda não foi testado com o aparelho de verdade.
 
 ## O que já funciona
 
@@ -22,7 +22,7 @@ Liga sozinho como Apple: o projeto fica na memória de configuração da placa.
 | Super Serial Card | ✅ transmite até o PC; recepção só em simulação |
 | Pro Grappler | 🟡 a ROM imprime numa impressora simulada; falta uma de verdade |
 | Mouse PS/2 | 🟡 a placa responde ao BASIC; falta ligar um mouse |
-| Uthernet II | 🟡 lado do Apple testado; falta provar com o ESP8266 |
+| Uthernet II | 🟡 lado do Apple testado; ligação com o ESP-01 simulada; falta provar com o módulo |
 | Joystick padrão IIe, com 558 | 🟡 circuito pronto; falta a placa de expansão |
 | Cassete | 🟡 pronto; falta testar com áudio |
 
@@ -33,6 +33,7 @@ Liga sozinho como Apple: o projeto fica na memória de configuração da placa.
 - **LEDs de leitura e gravação** sobre o botão de cada drive.
 - **Mouse e CP/M no mesmo slot 5**, sem chave.
 - **Aceleração cuidadosa:** disquete, alto-falante, joystick e Mockingboard voltam sozinhos a 1 MHz.
+- **Wi-Fi com um ESP-01**, por apenas dois fios a 2,86 Mbps. A própria DE1 grava o programa nele, sem adaptador.
 - **Depuração pela RS-232:** ler e escrever a memória, ver os registradores e digitar no Apple a partir do PC, com a máquina rodando.
 - **Fala do SSI263** em ponto fixo, com um só multiplicador atendendo às duas vozes.
 
@@ -95,12 +96,13 @@ Cada linha deve terminar com `diferencas: 0`.
 | SW5-SW4 | volume |
 | SW6 | para cima, 3,58 MHz |
 | SW7 | para cima, a RS-232 é da Super Serial; para baixo, do depurador |
+| SW8 | para cima, grava o ESP-01 pela RS-232 |
 
-O manual completo, com cada placa em detalhe, está em **[LEIA-ME_v1.17.md](LEIA-ME_v1.17.md)** (também em [PDF](LEIA-ME_v1.17.pdf)).
+O manual completo, com cada placa em detalhe, está em **[LEIA-ME_v1.18.md](LEIA-ME_v1.18.md)** (também em [PDF](LEIA-ME_v1.18.pdf)).
 
 ## Placa de expansão
 
-Vai no conector GPIO_0 e traz ESP8266, impressora paralela (DB25), mouse PS/2 e joystick (DB9 do IIe e soquete interno de 16 pinos). Pode ser montada em placa furadinha, por etapas, com o [roteiro fio a fio](placa_gpio/montagem_furadinha_v1.01.md).
+Vai no conector GPIO_0 e traz um ESP-01 (Wi-Fi), impressora paralela (DB25), mouse PS/2 e joystick (DB9 do IIe e soquete interno de 16 pinos). Pode ser montada em placa furadinha, por etapas, com o [roteiro fio a fio](placa_gpio/montagem_furadinha_v1.02.md).
 
 ![Esquema da placa de expansão](imagens/placa_gpio_esquema.png)
 
@@ -122,7 +124,7 @@ O esquema passou na verificação elétrica do KiCad, mas **a placa ainda não f
 
 Para quem quer ler o código, um bom começo é `src/de1_apple2e.vhd` (como tudo se liga) e `src/floppy.vhd` (um Disk II que calcula cada nibble na hora).
 
-**Uso da FPGA:** 16.202 de 18.752 elementos lógicos (86 %) e 66 % da memória interna.
+**Uso da FPGA:** 16.496 de 18.752 elementos lógicos (88 %) e 66 % da memória interna.
 
 ## Próximos passos
 
