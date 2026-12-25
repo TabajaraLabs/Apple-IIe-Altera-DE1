@@ -6,7 +6,7 @@ Liga sozinho como Apple: o projeto fica na memória de configuração da placa.
 
 ![Slots ocupados](imagens/slots.png)
 
-> **Projeto em andamento, versão 1.18 (25/12/2026).** O que está marcado como "falta provar" na tabela abaixo ainda não foi testado com o aparelho de verdade.
+> **Projeto em andamento, versão 1.19 (25/12/2026).** O que está marcado como "falta provar" na tabela abaixo ainda não foi testado com o aparelho de verdade.
 
 ## O que já funciona
 
@@ -15,7 +15,7 @@ Liga sozinho como Apple: o projeto fica na memória de configuração da placa.
 | 65C02, 128 KB, 80 colunas, double hi-res, VGA, teclado PS/2 | ✅ funciona |
 | Aceleração a 3,58 MHz | ✅ testada por software; falta provar a chave SW6 |
 | RamWorks III de 8 MB | ✅ 127 bancos gravados e conferidos sem erro |
-| Mockingboard com fala | ✅ passa no MB-audit completo; falta conferir o som de ouvido |
+| Mockingboard com fala | ✅ passa no MB-audit completo; som conferido de ouvido |
 | Appli-Card (CP/M 2.2) | ✅ dá boot e roda programas |
 | Disk II, leitura e gravação em `.DSK`, `.DO` e `.PO` | ✅ disco inteiro formatado, copiado e conferido |
 | HD ProDOS em cartão SD (FAT32) | ✅ boot, leitura e gravação |
@@ -98,7 +98,7 @@ Cada linha deve terminar com `diferencas: 0`.
 | SW7 | para cima, a RS-232 é da Super Serial; para baixo, do depurador |
 | SW8 | para cima, grava o ESP-01 pela RS-232 |
 
-O manual completo, com cada placa em detalhe, está em **[LEIA-ME_v1.18.md](LEIA-ME_v1.18.md)** (também em [PDF](LEIA-ME_v1.18.pdf)).
+O manual completo, com cada placa em detalhe, está em **[LEIA-ME_v1.19.md](LEIA-ME_v1.19.md)** (também em [PDF](LEIA-ME_v1.19.pdf)).
 
 ## Placa de expansão
 

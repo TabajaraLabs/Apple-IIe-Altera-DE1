@@ -64,8 +64,8 @@ begin
                 case reg is
                 when X"0" => data2 <= X"1A";  -- LIN_L
                 when X"1" => data2 <= X"1A";  -- LIN_R
-                when X"2" => data2 <= X"7F";  -- HEAD_L (+6 dB, maximo)
-                when X"3" => data2 <= X"7F";  -- HEAD_R (+6 dB, maximo)
+                when X"2" => data2 <= X"79";  -- HEAD_L (0 dB; acima disso o codec satura)
+                when X"3" => data2 <= X"79";  -- HEAD_R (0 dB)
                 when X"4" => data2 <= X"F8";  -- A_PATH_CTRL
                 when X"5" => data2 <= X"06";  -- D_PATH_CTRL
                 when X"6" => data2 <= X"00";  -- POWER_ON
