@@ -12,7 +12,7 @@ date: "25/12/2026"
 - **Mouse no slot 5** (v1.17), junto com a Appli-Card e sem chave: o programa responde ao BASIC e o CP/M continua dando boot. Falta ligar um mouse
 - **Joystick com 558** (v1.17): o circuito na FPGA está pronto. Falta a plaquinha
 - **Esquema da placa de expansão** (v1.02): `placa_gpio/`, verificado no KiCad sem erros elétricos. **Ainda não montado**
-- **Aceleração a 3,58 MHz** (v1.15), pela chave SW6. Testada por software; falta provar a chave
+- **Aceleração a 3,58 MHz** (v1.15), pela chave SW6. Testada por software (3,4 vezes mais rápido em BASIC) e pela chave
 - **Uthernet II no slot 3** (v1.16), agora **com o ESP-01** (v1.18): o lado do Apple está testado na placa; a ligação com o ESP-01 passou na simulação. Falta provar com o módulo de verdade
 - **Cassete** (v1.16): grava pela LINE OUT e lê pela LINE IN. Ainda sem teste com áudio
 - **Disk II no slot 6** (v1.13): 2 drives, com imagens `.DSK`, `.DO` e `.PO` do cartão SD ou da flash da placa. Leitura e gravação testadas na placa: o COPYFRMT formatou e copiou um disco inteiro para uma área livre do cartão, e os 280 blocos conferiram

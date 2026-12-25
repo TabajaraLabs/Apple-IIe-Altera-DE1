@@ -13,7 +13,7 @@ Liga sozinho como Apple: o projeto fica na memória de configuração da placa.
 | Parte | Situação |
 |---|---|
 | 65C02, 128 KB, 80 colunas, double hi-res, VGA, teclado PS/2 | ✅ funciona |
-| Aceleração a 3,58 MHz | ✅ testada por software; falta provar a chave SW6 |
+| Aceleração a 3,58 MHz | ✅ testada por software e pela chave SW6 |
 | RamWorks III de 8 MB | ✅ 127 bancos gravados e conferidos sem erro |
 | Mockingboard com fala | ✅ passa no MB-audit completo; som conferido de ouvido |
 | Appli-Card (CP/M 2.2) | ✅ dá boot e roda programas |
